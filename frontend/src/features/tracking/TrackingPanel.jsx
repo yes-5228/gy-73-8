@@ -10,7 +10,7 @@ const stages = [
 ];
 
 export default function TrackingPanel({ orders, onProgress }) {
-  const activeOrders = orders.filter((order) => !["completed", "cancelled"].includes(order.status));
+  const activeOrders = orders.filter((order) => order.status !== "completed");
   const [orderId, setOrderId] = useState("");
   const [stage, setStage] = useState("departed");
 
@@ -42,7 +42,7 @@ export default function TrackingPanel({ orders, onProgress }) {
         <button className="primary-button" type="submit">更新进度</button>
       </form>
       <div className="timeline">
-        {activeOrders.slice(0, 4).map((order) => (
+        {orders.slice(0, 4).map((order) => (
           <div className="timeline-item" key={order.id}>
             <span />
             <div>

@@ -12,20 +12,59 @@ const initialState = {
   note: "",
 };
 
+function validateForm(form) {
+  const errors = [];
+
+  if (!form.customer_phone.trim()) {
+    errors.push("请填写联系电话");
+  }
+
+  if (form.move_date && form.move_time) {
+    const [year, month, day] = form.move_date.split("-").map(Number);
+    const [hours, minutes] = form.move_time.split(":").map(Number);
+    const moveDateTime = new Date(year, month - 1, day, hours, minutes);
+    const now = new Date();
+    now.setSeconds(0, 0);
+
+    if (moveDateTime <= now) {
+      errors.push("搬家时间不能是过去的时间，请选择未来的时间");
+    }
+  }
+
+  return errors;
+}
+
 export default function OrderForm({ onCreate }) {
   const [form, setForm] = useState(initialState);
   const [submitting, setSubmitting] = useState(false);
+  const [errors, setErrors] = useState([]);
 
   function update(field, value) {
     setForm((current) => ({ ...current, [field]: value }));
+    if (errors.length > 0) {
+      setErrors([]);
+    }
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
+
+    const validationErrors = validateForm(form);
+    if (validationErrors.length > 0) {
+      setErrors(validationErrors);
+      return;
+    }
+
+    setErrors([]);
     setSubmitting(true);
-    await onCreate(form);
-    setForm(initialState);
-    setSubmitting(false);
+    try {
+      await onCreate(form);
+      setForm(initialState);
+    } catch (err) {
+      setErrors([err.message]);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -34,6 +73,13 @@ export default function OrderForm({ onCreate }) {
         <CalendarPlus size={20} />
         <h3>客户下单预约</h3>
       </div>
+      {errors.length > 0 && (
+        <div className="form-errors">
+          {errors.map((error, index) => (
+            <div key={index} className="form-error">{error}</div>
+          ))}
+        </div>
+      )}
       <div className="form-grid">
         <label>
           客户姓名
